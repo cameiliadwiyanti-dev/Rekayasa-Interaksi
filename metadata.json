@@ -1,0 +1,6 @@
+{
+  "name": "KIPOP Malang — SIG Pohon Penghijauan Kota Malang",
+  "description": "Portal Sistem Informasi Geografis Pohon Penghijauan Kota Malang oleh Dinas Lingkungan Hidup (DLH) Kota Malang.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

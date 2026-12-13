@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KIPOP Malang — Sistem Informasi Geografis Pohon Penghijauan Kota Malang</title>
+  <meta name="description" content="Portal resmi Sistem Informasi Geografis Pohon Penghijauan Kota Malang (KIPOP Malang) oleh Dinas Lingkungan Hidup (DLH) Kota Malang." />
+  <meta property="og:title" content="KIPOP Malang — SIG Pohon Penghijauan Kota Malang" />
+  <meta property="og:description" content="Pemantauan sebaran, spesies, dan pelaporan kondisi pohon penghijauan di Kota Malang oleh DLH Kota Malang." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- Google Fonts: Plus Jakarta Sans + DM Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            forest: {
+              50: '#F0F7F2',
+              100: '#DCF0E3',
+              200: '#B8E0C7',
+              500: '#16A34A',
+              600: '#15803D',
+              700: '#166534',
+              800: '#14532D',
+              900: '#0D3B1E',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet.js CSS & JS via CDN -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="min-h-screen flex flex-col bg-white text-slate-900 antialiased selection:bg-forest-100 selection:text-forest-900">
+
+  <!-- NAVBAR ATAS -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-8">
+      <button type="button" onclick="navigateTo('beranda')" class="flex items-center gap-2.5 text-left whitespace-nowrap shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-700 rounded-lg py-1">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-forest-800 text-white shadow-sm shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22v-7"/>
+            <path d="M9 22h6"/>
+            <path d="M12 3a6 6 0 0 0-4.95 9.4A4.5 4.5 0 0 0 8.5 21h7a4.5 4.5 0 0 0 1.45-8.6A6 6 0 0 0 12 3Z"/>
+          </svg>
+        </span>
+        <span class="font-display font-bold text-lg tracking-tight text-slate-900 whitespace-nowrap">KIPOP Malang</span>
+      </button>
+
+      <nav aria-label="Navigasi Utama" class="hidden md:flex items-center gap-7">
+        <button type="button" data-nav="beranda" onclick="navigateTo('beranda')" class="nav-link relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150">Beranda</button>
+        <button type="button" data-nav="peta" onclick="navigateTo('peta')" class="nav-link relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150">Peta Interaktif</button>
+        <button type="button" data-nav="katalog" onclick="navigateTo('katalog')" class="nav-link relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150">Katalog Spesies</button>
+        <button type="button" data-nav="lapor" onclick="navigateTo('lapor')" class="nav-link relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150">Lapor Pohon</button>
+        <button type="button" data-nav="kontak" onclick="navigateTo('kontak')" class="nav-link relative py-2 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150">Kontak</button>
+      </nav>
+
+      <button type="button" id="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Buka menu navigasi" class="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors">
+        <svg id="mobile-icon-open" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <svg id="mobile-icon-close" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div id="mobile-nav-drawer" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
+      <button type="button" data-nav-mobile="beranda" onclick="navigateTo('beranda')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium">Beranda</button>
+      <button type="button" data-nav-mobile="peta" onclick="navigateTo('peta')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium">Peta Interaktif</button>
+      <button type="button" data-nav-mobile="katalog" onclick="navigateTo('katalog')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium">Katalog Spesies</button>
+      <button type="button" data-nav-mobile="lapor" onclick="navigateTo('lapor')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium">Lapor Pohon</button>
+      <button type="button" data-nav-mobile="kontak" onclick="navigateTo('kontak')" class="w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium">Kontak</button>
+    </div>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- HALAMAN 1: BERANDA -->
+    <section id="page-beranda" class="page-view">
+      <div class="relative h-[460px] sm:h-[520px] w-full overflow-hidden bg-forest-900">
+        <img
+          src="/src/assets/images/hero_tugu_malang_1797180976215.jpg"
+          alt="Pemandangan Taman Tugu dan Balai Kota Malang yang hijau dan asri"
+          referrerPolicy="no-referrer"
+          onerror="this.src=window.FALLBACK_HERO_SVG"
+          class="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/45 to-black/70"></div>
+        <div class="relative z-10 max-w-4xl mx-auto h-full px-4 sm:px-6 flex flex-col items-center justify-center text-center text-white">
+          <p class="text-xs sm:text-sm font-medium tracking-wide text-emerald-200 mb-3">
+            Dinas Lingkungan Hidup Pemerintah Kota Malang
+          </p>
+          <h1 class="font-display font-bold text-3xl sm:text-5xl leading-tight tracking-tight text-balance max-w-3xl">
+            Sistem Informasi Geografis Pohon Penghijauan Kota Malang
+          </h1>
+          <p class="mt-4 text-sm sm:text-base text-slate-100/95 max-w-2xl leading-relaxed">
+            Pantau sebaran spasial, jenis botani, dan status kesehatan pohon peneduh di seluruh ruang terbuka hijau dan koridor jalan Kota Malang.
+          </p>
+          <div class="mt-7">
+            <button
+              type="button"
+              onclick="navigateTo('peta')"
+              class="inline-flex items-center gap-2.5 px-6 py-3 rounded-lg bg-forest-700 hover:bg-forest-800 text-white font-semibold text-sm sm:text-base shadow-lg shadow-black/25 transition-all duration-150 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-forest-900"
+            >
+              <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+              <span>Jelajahi Peta Pohon</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+        <div class="text-center max-w-2xl mx-auto mb-10">
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 tracking-tight">Statistik Penghijauan</h2>
+          <p class="mt-2 text-sm sm:text-base text-slate-600">Rekapitulasi inventarisasi pohon peneduh jalan dan taman kota di wilayah Kota Malang.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="rounded-xl bg-forest-50 border border-emerald-200/80 p-7 text-center">
+            <div class="w-11 h-11 mx-auto mb-4 rounded-lg bg-white border border-emerald-200 flex items-center justify-center text-forest-800">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            </div>
+            <div class="font-display font-bold text-4xl text-forest-800 tabular-nums">229</div>
+            <div class="mt-1.5 text-sm font-medium text-slate-600">Zona Penghijauan</div>
+          </div>
+
+          <div class="rounded-xl bg-forest-50 border border-emerald-200/80 p-7 text-center">
+            <div class="w-11 h-11 mx-auto mb-4 rounded-lg bg-white border border-emerald-200 flex items-center justify-center text-forest-800">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-7"/><path d="M9 22h6"/><path d="M12 3a6 6 0 0 0-4.95 9.4A4.5 4.5 0 0 0 8.5 21h7a4.5 4.5 0 0 0 1.45-8.6A6 6 0 0 0 12 3Z"/></svg>
+            </div>
+            <div class="font-display font-bold text-4xl text-forest-800 tabular-nums">3.958</div>
+            <div class="mt-1.5 text-sm font-medium text-slate-600">Pohon Terdata</div>
+          </div>
+
+          <div class="rounded-xl bg-forest-50 border border-emerald-200/80 p-7 text-center">
+            <div class="w-11 h-11 mx-auto mb-4 rounded-lg bg-white border border-emerald-200 flex items-center justify-center text-forest-800">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+            </div>
+            <div class="font-display font-bold text-4xl text-forest-800 tabular-nums">19</div>
+            <div class="mt-1.5 text-sm font-medium text-slate-600">Spesies Terdata</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-50/70 border-y border-slate-200/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 tracking-tight">Spesies Dominan</h2>
+              <p class="mt-1.5 text-sm sm:text-base text-slate-600">Tiga jenis pohon peneduh dengan populasi tertinggi di koridor jalan Kota Malang.</p>
+            </div>
+            <button type="button" onclick="navigateTo('katalog')" class="inline-flex items-center gap-1.5 text-sm font-semibold text-forest-700 hover:text-forest-900 whitespace-nowrap shrink-0 transition-colors">
+              <span>Lihat Semua Katalog</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6" id="home-dominant-species"></div>
+        </div>
+      </div>
+
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+        <div class="mb-8">
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-slate-900 tracking-tight">Galeri Lokasi Hijau</h2>
+          <p class="mt-1.5 text-sm sm:text-base text-slate-600">Kawasan ruang terbuka hijau dan koridor jalan ikonik yang dikelola DLH Kota Malang.</p>
+        </div>
+
+        <div class="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 shadow-sm">
+          <div class="relative h-[320px] sm:h-[440px] w-full">
+            <img id="gallery-img" src="/src/assets/images/galeri_alun_alun_malang_1797180977913.jpg" alt="Alun-Alun Kota Malang" referrerPolicy="no-referrer" onerror="this.src=window.FALLBACK_PARK_SVG" class="w-full h-full object-cover transition-opacity duration-200" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+
+            <button type="button" onclick="changeGallerySlide(-1)" aria-label="Foto sebelumnya" class="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition-colors">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button type="button" onclick="changeGallerySlide(1)" aria-label="Foto berikutnya" class="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-md flex items-center justify-center transition-colors">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+
+            <div class="absolute inset-x-0 bottom-0 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div class="text-white">
+                <p id="gallery-zone" class="text-xs font-medium text-emerald-300 mb-1">Ruang Terbuka Hijau Publik · Kecamatan Klojen</p>
+                <h3 id="gallery-title" class="font-display font-bold text-xl sm:text-2xl">Alun-Alun Malang (Jalan Merdeka)</h3>
+                <p id="gallery-desc" class="mt-1 text-sm text-slate-200 max-w-xl">Taman kota bersejarah dengan vegetasi pohon palem raja, trembesi, dan beringin peneduh yang terpantau berkala.</p>
+              </div>
+              <button type="button" onclick="openGalleryOnMap()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white/95 hover:bg-white text-forest-900 font-semibold text-sm whitespace-nowrap shrink-0 shadow-sm transition-colors">
+                <svg class="w-4 h-4 text-forest-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <span>Lihat di Peta</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white px-6 py-3.5 border-t border-slate-200 flex items-center justify-between">
+            <span id="gallery-counter" class="text-xs font-medium text-slate-500 tabular-nums">Lokasi 1 dari 3</span>
+            <div class="flex items-center gap-2" id="gallery-dots">
+              <button type="button" onclick="setGallerySlide(0)" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"></button>
+              <button type="button" onclick="setGallerySlide(1)" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"></button>
+              <button type="button" onclick="setGallerySlide(2)" class="px-3 py-1 text-xs font-medium rounded-md transition-colors"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HALAMAN 2: PETA INTERAKTIF -->
+    <section id="page-peta" class="page-view hidden">
+      <div class="relative w-full h-[calc(100vh-72px)] min-h-[620px] bg-slate-100 overflow-hidden">
+        <div id="gis-map" class="w-full h-full"></div>
+
+        <div class="absolute top-4 left-4 right-4 sm:right-auto z-20 flex flex-col gap-2 sm:w-[390px]">
+          <div class="flex items-center bg-white rounded-xl shadow-lg border border-slate-200/90 p-1.5 gap-1.5">
+            <div class="pl-2.5 text-slate-400 shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <input
+              type="text"
+              id="map-search-input"
+              oninput="handleMapSearchInput()"
+              placeholder="Cari nama pohon, jalan, atau ID..."
+              class="w-full bg-transparent py-2 px-1 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              id="map-clear-search"
+              onclick="clearMapFilters()"
+              title="Reset pencarian"
+              class="hidden px-2 py-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+            >Reset</button>
+            <button
+              type="button"
+              id="toggle-filter-panel-btn"
+              onclick="toggleFilterPanel()"
+              aria-label="Buka panel filter pohon"
+              class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-700 hover:bg-forest-50 hover:text-forest-800 transition-colors shrink-0"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>
+            </button>
+          </div>
+
+          <div id="map-active-filter-bar" class="hidden items-center justify-between bg-forest-800 text-white text-xs font-medium px-3.5 py-2 rounded-lg shadow-md">
+            <span id="map-active-filter-text">Menampilkan filter aktif</span>
+            <button type="button" onclick="clearMapFilters()" class="underline hover:text-emerald-200 ml-3 whitespace-nowrap">Tampilkan Semua</button>
+          </div>
+
+          <div id="map-filter-panel" class="hidden bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden animate-modal max-h-[75vh] flex flex-col">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+              <h3 class="font-display font-semibold text-sm text-slate-900">Pencarian &amp; Filter Pohon</h3>
+              <button type="button" onclick="toggleFilterPanel(false)" aria-label="Tutup filter" class="p-1 rounded-md text-slate-500 hover:bg-slate-100">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="p-4 space-y-4 overflow-y-auto">
+              <div>
+                <p class="text-xs font-semibold text-slate-500 tracking-wide mb-2">Atribut Acuan Pencarian</p>
+                <div class="flex flex-wrap gap-1.5" id="search-attr-buttons">
+                  <button type="button" data-attr="semua" onclick="setSearchAttr('semua')" class="attr-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-forest-800 text-white transition-colors whitespace-nowrap">Semua</button>
+                  <button type="button" data-attr="lokal" onclick="setSearchAttr('lokal')" class="attr-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors whitespace-nowrap">Nama Lokal</button>
+                  <button type="button" data-attr="ilmiah" onclick="setSearchAttr('ilmiah')" class="attr-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors whitespace-nowrap">Nama Ilmiah</button>
+                  <button type="button" data-attr="id" onclick="setSearchAttr('id')" class="attr-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors whitespace-nowrap">ID Pohon</button>
+                </div>
+              </div>
+
+              <div>
+                <label for="map-status-select" class="block text-xs font-semibold text-slate-500 tracking-wide mb-2">Status Kesehatan</label>
+                <select id="map-status-select" onchange="applyMapFilters()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-forest-700">
+                  <option value="Semua">Semua Status</option>
+                  <option value="Sangat Sehat">Sangat Sehat</option>
+                  <option value="Sehat">Sehat</option>
+                  <option value="Sakit Ringan">Sakit Ringan</option>
+                  <option value="Sakit Parah">Sakit Parah</option>
+                </select>
+              </div>
+
+              <div class="border-t border-slate-200 pt-3">
+                <p class="text-xs font-semibold text-slate-500 tracking-wide mb-2">Hasil Populer &amp; Pohon Terdekat</p>
+                <div id="map-popular-results" class="space-y-1"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hidden sm:flex absolute top-4 right-4 z-20 items-center bg-white rounded-xl shadow-lg border border-slate-200 p-1 gap-1">
+          <button type="button" id="btn-mode-vektor" onclick="setMapBaseLayer('vektor')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap bg-white text-slate-800">Peta Vektor</button>
+          <button type="button" id="btn-mode-satelit" onclick="setMapBaseLayer('satelit')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap text-slate-600 hover:text-slate-900">Satelit</button>
+        </div>
+
+        <div class="sm:hidden absolute top-[72px] right-4 z-20 flex items-center bg-white rounded-lg shadow-md border border-slate-200 p-1 gap-1">
+          <button type="button" id="btn-mode-vektor-m" onclick="setMapBaseLayer('vektor')" class="px-2.5 py-1 rounded text-xs font-semibold">Vektor</button>
+          <button type="button" id="btn-mode-satelit-m" onclick="setMapBaseLayer('satelit')" class="px-2.5 py-1 rounded text-xs font-semibold">Satelit</button>
+        </div>
+
+        <div class="absolute bottom-5 left-4 z-20 bg-white/95 backdrop-blur rounded-xl shadow-lg border border-slate-200 w-52 overflow-hidden">
+          <button type="button" onclick="toggleLegendBody()" class="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-800 hover:bg-slate-50">
+            <span>Legenda Status</span>
+            <svg id="legend-chevron" class="w-4 h-4 text-slate-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
+          </button>
+          <div id="legend-body" class="px-3.5 pb-3 pt-1 space-y-1.5 border-t border-slate-100 text-xs">
+            <button type="button" onclick="quickFilterStatus('Sangat Sehat')" class="w-full flex items-center justify-between py-1 px-1.5 rounded hover:bg-slate-50 text-left">
+              <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#14532D] inline-block shrink-0"></span>Sangat Sehat</span>
+              <span class="text-slate-400 tabular-nums" id="count-sangat-sehat">0</span>
+            </button>
+            <button type="button" onclick="quickFilterStatus('Sehat')" class="w-full flex items-center justify-between py-1 px-1.5 rounded hover:bg-slate-50 text-left">
+              <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#16A34A] inline-block shrink-0"></span>Sehat</span>
+              <span class="text-slate-400 tabular-nums" id="count-sehat">0</span>
+            </button>
+            <button type="button" onclick="quickFilterStatus('Sakit Ringan')" class="w-full flex items-center justify-between py-1 px-1.5 rounded hover:bg-slate-50 text-left">
+              <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#EAB308] inline-block shrink-0"></span>Sakit Ringan</span>
+              <span class="text-slate-400 tabular-nums" id="count-sakit-ringan">0</span>
+            </button>
+            <button type="button" onclick="quickFilterStatus('Sakit Parah')" class="w-full flex items-center justify-between py-1 px-1.5 rounded hover:bg-slate-50 text-left">
+              <span class="flex items-center gap-2 text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#DC2626] inline-block shrink-0"></span>Sakit Parah</span>
+              <span class="text-slate-400 tabular-nums" id="count-sakit-parah">0</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="absolute bottom-5 right-4 z-20 flex flex-col gap-2">
+          <button type="button" onclick="recenterGisMap()" title="Pusatkan ke Kota Malang" class="w-10 h-10 rounded-xl bg-white shadow-lg border border-slate-200 flex items-center justify-center text-slate-700 hover:text-forest-800 hover:bg-forest-50 transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+          </button>
+          <div class="flex flex-col bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+            <button type="button" onclick="zoomGisMap(1)" aria-label="Perbesar peta" class="w-10 h-10 flex items-center justify-center text-slate-700 hover:bg-slate-50 border-b border-slate-200 font-semibold text-base">+</button>
+            <button type="button" onclick="zoomGisMap(-1)" aria-label="Perkecil peta" class="w-10 h-10 flex items-center justify-center text-slate-700 hover:bg-slate-50 font-semibold text-base">−</button>
+          </div>
+        </div>
+
+        <div id="tree-detail-card" class="hidden absolute top-20 right-4 left-4 sm:left-auto sm:w-[360px] z-30 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-modal max-h-[calc(100%-100px)] overflow-y-auto">
+          <div class="relative h-44 bg-slate-200">
+            <img id="tdc-img" src="" alt="Foto Pohon" referrerPolicy="no-referrer" onerror="this.src=window.FALLBACK_TREE_SVG" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/25"></div>
+            <div id="tdc-status-badge" class="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white text-forest-800 shadow-sm"></div>
+            <button type="button" onclick="closeTreeDetailCard()" aria-label="Tutup detail pohon" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 hover:bg-white text-slate-800 flex items-center justify-center shadow-sm transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <div class="p-5">
+            <h3 id="tdc-name" class="font-display font-bold text-xl text-slate-900">Pohon Mahoni</h3>
+            <p id="tdc-latin" class="text-sm italic text-slate-500 mt-0.5">Swietenia mahagoni</p>
+            <p class="mt-2 text-xs font-mono font-medium text-slate-600">ID: <span id="tdc-id" class="text-slate-900">MLG-TR-1042</span></p>
+
+            <div class="mt-4 rounded-xl bg-forest-50 border border-emerald-200/70 p-3.5 grid grid-cols-2 gap-3">
+              <div>
+                <p class="text-xs text-slate-500">Tinggi</p>
+                <p class="mt-0.5 font-display font-bold text-xl text-forest-800 tabular-nums"><span id="tdc-height">12</span> <span class="text-sm font-medium">Meter</span></p>
+              </div>
+              <div>
+                <p class="text-xs text-slate-500">Diameter</p>
+                <p class="mt-0.5 font-display font-bold text-xl text-forest-800 tabular-nums"><span id="tdc-diameter">45</span> <span class="text-sm font-medium">cm</span></p>
+              </div>
+            </div>
+
+            <div class="mt-4 flex items-start gap-2.5 text-sm text-slate-700">
+              <svg class="w-4 h-4 text-forest-700 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              <div>
+                <p class="text-xs text-slate-500">Lokasi</p>
+                <p id="tdc-location" class="font-medium text-slate-800">Jl. Ijen Boulevard No. 45, Klojen</p>
+              </div>
+            </div>
+
+            <div class="mt-5 grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="openStreetViewModal()" class="inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-forest-800 hover:bg-forest-900 text-white text-xs font-semibold transition-colors">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Lihat Street View</span>
+              </button>
+              <button type="button" onclick="openSelectedTreeSpecies()" class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-emerald-200 bg-forest-50 hover:bg-emerald-100/70 text-forest-900 text-xs font-semibold transition-colors">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span>Detail Spesies</span>
+              </button>
+            </div>
+
+            <button type="button" onclick="reportSelectedTree()" class="mt-2.5 w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-slate-200 hover:border-amber-300 hover:bg-amber-50 text-slate-700 hover:text-amber-900 text-xs font-semibold transition-colors">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>Laporkan Pohon Ini</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HALAMAN 3: KATALOG SPESIES & DETAIL SPESIES -->
+    <section id="page-katalog" class="page-view hidden">
+      <div id="katalog-list-view">
+        <div class="bg-forest-50 border-b border-emerald-100 py-12 px-4 sm:px-6 text-center">
+          <div class="max-w-3xl mx-auto">
+            <h1 class="font-display font-bold text-3xl sm:text-4xl text-forest-900 tracking-tight text-balance">Katalog Spesies Pohon Kota Malang</h1>
+            <p class="mt-3 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
+              Telusuri direktori lengkap spesies pohon peneduh dan penghijauan yang tersebar di wilayah Kota Malang.
+            </p>
+          </div>
+        </div>
+
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+          <div class="flex flex-col md:flex-row gap-3 mb-8">
+            <div class="flex-1 relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input
+                type="text"
+                id="catalog-search-input"
+                oninput="renderCatalogGrid()"
+                placeholder="Cari nama umum atau latin..."
+                class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-forest-700"
+              />
+            </div>
+            <select id="catalog-type-filter" onchange="renderCatalogGrid()" class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-forest-700">
+              <option value="Semua">Semua Tipe Pohon</option>
+              <option value="Peneduh Utama">Peneduh Utama</option>
+              <option value="Penyerap CO2">Penyerap CO2</option>
+              <option value="Estetika Kota">Estetika Kota</option>
+              <option value="Peneduh & Wangi">Peneduh &amp; Wangi</option>
+              <option value="Bunga Hias">Bunga Hias</option>
+            </select>
+            <select id="catalog-conservation-filter" onchange="renderCatalogGrid()" class="px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-forest-700">
+              <option value="Semua">Status Konservasi</option>
+              <option value="Aman (LC)">Aman (LC)</option>
+              <option value="Terpantau">Terpantau</option>
+            </select>
+          </div>
+
+          <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+          <div id="catalog-empty" class="hidden py-14 text-center border border-dashed border-slate-300 rounded-xl">
+            <p class="font-medium text-slate-700">Tidak ada spesies yang cocok dengan pencarian Anda.</p>
+            <button type="button" onclick="resetCatalogFilters()" class="mt-3 text-sm font-semibold text-forest-700 hover:underline">Reset Filter Katalog</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="katalog-detail-view" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+        <button type="button" onclick="closeSpeciesDetail()" class="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-forest-800 transition-colors mb-6">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          <span>Kembali ke Katalog Spesies</span>
+        </button>
+
+        <div class="mb-6">
+          <h1 id="sd-name" class="font-display font-bold text-3xl sm:text-4xl text-slate-900 tracking-tight">Mahoni</h1>
+          <p id="sd-latin" class="text-base italic text-slate-500 mt-1">Swietenia mahagoni</p>
+          <p id="sd-traits" class="mt-2.5 text-xs font-medium text-forest-800">Peneduh Utama · Daya Serap CO2 Tinggi</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+          <div class="lg:col-span-2 rounded-2xl overflow-hidden border border-slate-200 h-72 sm:h-96 bg-slate-100">
+            <img id="sd-img-main" src="" alt="Foto kanopi pohon" referrerPolicy="no-referrer" onerror="this.src=window.FALLBACK_TREE_SVG" class="w-full h-full object-cover" />
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-1 gap-4 h-44 lg:h-96">
+            <div class="relative rounded-2xl overflow-hidden border border-slate-200 bg-forest-50">
+              <img id="sd-img-leaf" src="" alt="Detail tajuk dan daun" referrerPolicy="no-referrer" onerror="this.src=window.FALLBACK_TREE_SVG" class="w-full h-full object-cover scale-150 object-top" />
+              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3.5 py-2.5">
+                <span class="text-xs font-medium text-white">Struktur Tajuk &amp; Daun</span>
+              </div>
+            </div>
+            <div class="relative rounded-2xl overflow-hidden border border-slate-200 bg-stone-100">
+              <img id="sd-img-bark" src="" alt="Detail batang pohon" referrerPolicy="no-referrer" onerror="this.src=window.FALLBACK_TREE_SVG" class="w-full h-full object-cover scale-150 object-bottom" />
+              <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3.5 py-2.5">
+                <span class="text-xs font-medium text-white">Karakter Batang &amp; Akar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="rounded-xl bg-forest-50 border border-emerald-200/70 p-4 sm:p-5">
+            <p class="text-xs text-slate-600">Total Terdata</p>
+            <p class="mt-1 font-display font-bold text-2xl text-forest-800 tabular-nums"><span id="sd-total">796</span> Pohon</p>
+          </div>
+          <div class="rounded-xl bg-forest-50 border border-emerald-200/70 p-4 sm:p-5">
+            <p class="text-xs text-slate-600">Sebaran Utama</p>
+            <p id="sd-spread" class="mt-1 font-display font-bold text-lg sm:text-xl text-forest-800">Jl. Ijen &amp; Jl. Veteran</p>
+          </div>
+          <div class="rounded-xl bg-forest-50 border border-emerald-200/70 p-4 sm:p-5">
+            <p class="text-xs text-slate-600">Tingkat Kesehatan</p>
+            <p id="sd-health" class="mt-1 font-display font-bold text-2xl text-forest-800 tabular-nums">92% Sehat</p>
+          </div>
+          <div class="rounded-xl bg-forest-50 border border-emerald-200/70 p-4 sm:p-5">
+            <p class="text-xs text-slate-600">Status Konservasi</p>
+            <p id="sd-conservation" class="mt-1 font-display font-bold text-xl text-forest-800">Aman (LC)</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          <div class="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 class="font-display font-bold text-lg text-slate-900 mb-3 flex items-center gap-2">
+              <svg class="w-5 h-5 text-forest-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 6H3"/><path d="M7 6v4"/><path d="M11 6v3"/><path d="M15 6v4"/><path d="M19 6v3"/><rect x="3" y="6" width="18" height="12" rx="2"/></svg>
+              <span>Karakteristik Fisik</span>
+            </h2>
+            <dl id="sd-physical" class="space-y-2.5 text-sm text-slate-600 leading-relaxed"></dl>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-white p-6">
+            <h2 class="font-display font-bold text-lg text-slate-900 mb-3 flex items-center gap-2">
+              <svg class="w-5 h-5 text-forest-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+              <span>Manfaat Ekologis</span>
+            </h2>
+            <div id="sd-ecology" class="space-y-2.5 text-sm text-slate-600 leading-relaxed"></div>
+          </div>
+        </div>
+
+        <div class="text-center pb-4">
+          <button type="button" id="sd-map-cta" onclick="viewSpeciesOnGisMap()" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-forest-800 hover:bg-forest-900 text-white font-semibold text-sm shadow-sm transition-colors">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span id="sd-map-cta-label">Lihat 796 Pohon Mahoni di Peta GIS</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HALAMAN 4: LAPOR POHON (TERINTEGRASI) -->
+    <section id="page-lapor" class="page-view hidden bg-forest-50/70 min-h-[calc(100vh-140px)] pb-16">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 pt-10 pb-8 text-center">
+        <h1 class="font-display font-bold text-3xl sm:text-4xl text-forest-900 tracking-tight">Layanan Pelaporan &amp; Afiliasi</h1>
+        <p class="mt-2.5 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto">
+          Portal resmi Pemerintah Kota Malang untuk pelaporan kondisi pohon dan pengajuan afiliasi pengelolaan ruang terbuka hijau.
+        </p>
+      </div>
+
+      <div class="max-w-3xl mx-auto px-4 sm:px-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="grid grid-cols-2 border-b border-slate-200" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              id="tab-btn-kondisi"
+              onclick="switchReportTab('kondisi')"
+              class="py-4 px-3 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors bg-forest-800 text-white"
+            >
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span>Lapor Kondisi Pohon</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-btn-afiliasi"
+              onclick="switchReportTab('afiliasi')"
+              class="py-4 px-3 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors bg-white text-slate-700 hover:bg-slate-50"
+            >
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Pengajuan Afiliasi Organisasi</span>
+            </button>
+          </div>
+
+          <form id="form-lapor-kondisi" onsubmit="handleReportFormSubmit(event, 'kondisi')" class="p-6 sm:p-8 space-y-5">
+            <div class="text-center pb-2">
+              <h2 class="font-display font-bold text-xl text-slate-900">Formulir Lapor Kondisi Pohon Lapangan</h2>
+              <p class="mt-1 text-xs sm:text-sm text-slate-500">Laporkan kondisi pohon rawan tumbang, sakit, atau membahayakan untuk penanganan cepat DLH Malang.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="lapor-nama" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Pelapor</label>
+                <input id="lapor-nama" type="text" required placeholder="Nama lengkap Anda" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+              </div>
+              <div>
+                <label for="lapor-wa" class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor WhatsApp / HP</label>
+                <input id="lapor-wa" type="tel" required placeholder="08xx-xxxx-xxxx" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+              </div>
+            </div>
+
+            <div>
+              <label for="lapor-kategori" class="block text-xs font-semibold text-slate-700 mb-1.5">Kategori Masalah Pohon</label>
+              <select id="lapor-kategori" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-forest-700">
+                <option value="">Pilih kategori masalah</option>
+                <option value="Pohon Miring / Rawan Tumbang">Pohon Miring / Rawan Tumbang</option>
+                <option value="Dahan Patah / Lapuk">Dahan Patah / Lapuk</option>
+                <option value="Sakit Parah / Hama">Sakit Parah / Hama</option>
+                <option value="Menutupi Rambu / Kabel">Menutupi Rambu / Kabel</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-semibold text-slate-700">Titik Lokasi Presisi</label>
+                <span id="lapor-coords-label" class="text-xs font-mono text-forest-800 tabular-nums">-7.97970, 112.63040</span>
+              </div>
+              <div class="rounded-xl overflow-hidden border border-slate-300">
+                <div id="lapor-mini-map" class="w-full h-48 bg-slate-100"></div>
+                <button type="button" onclick="useMyGpsLocation()" class="w-full py-2.5 px-4 bg-forest-50 hover:bg-emerald-100/80 border-t border-slate-200 text-xs font-semibold text-forest-900 flex items-center justify-center gap-2 transition-colors">
+                  <svg class="w-4 h-4 text-forest-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><circle cx="12" cy="12" r="7"/></svg>
+                  <span id="gps-btn-text">Gunakan Lokasi GPS Saya</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="lapor-patokan" class="block text-xs font-semibold text-slate-700 mb-1.5">Patokan Lokasi / Detail Alamat</label>
+              <textarea id="lapor-patokan" rows="2" required placeholder="Cth: Depan warung soto, dekat tiang listrik Jl. Ijen" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-700"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Unggah Foto Kondisi Pohon</label>
+              <label for="lapor-foto-input" class="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 hover:border-forest-600 hover:bg-forest-50/40 p-6 text-center transition-colors">
+                <input id="lapor-foto-input" type="file" accept="image/*" class="hidden" onchange="handleFilePreview(this, 'lapor-foto-preview', 10)" />
+                <div id="lapor-foto-preview" class="flex flex-col items-center">
+                  <svg class="w-7 h-7 text-slate-400 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                  <p class="text-sm font-medium text-slate-700">Seret dan lepas foto di sini atau Pilih Foto</p>
+                  <p class="text-xs text-slate-400 mt-1">Maksimal ukuran file 10MB</p>
+                </div>
+              </label>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-forest-800 hover:bg-forest-900 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors">
+              <span>Kirim Laporan Pohon</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </form>
+
+          <form id="form-lapor-afiliasi" onsubmit="handleReportFormSubmit(event, 'afiliasi')" class="hidden p-6 sm:p-8 space-y-5">
+            <div class="text-center pb-2">
+              <h2 class="font-display font-bold text-xl text-slate-900">Formulir Pengajuan Afiliasi &amp; Kemitraan RTH</h2>
+              <p class="mt-1 text-xs sm:text-sm text-slate-500">Daftarkan program kerja sama penanaman atau adopsi ruang terbuka hijau bersama DLH Kota Malang.</p>
+            </div>
+
+            <div>
+              <label for="afiliasi-org" class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Organisasi / Komunitas</label>
+              <input id="afiliasi-org" type="text" required placeholder="Masukkan nama organisasi atau instansi" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="afiliasi-pj" class="block text-xs font-semibold text-slate-700 mb-1.5">Penanggung Jawab &amp; Jabatan</label>
+                <input id="afiliasi-pj" type="text" required placeholder="Nama lengkap & jabatan" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+              </div>
+              <div>
+                <label for="afiliasi-wa" class="block text-xs font-semibold text-slate-700 mb-1.5">Nomor Kontak / WhatsApp Resmi</label>
+                <input id="afiliasi-wa" type="tel" required placeholder="08xx-xxxx-xxxx" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+              </div>
+            </div>
+
+            <div>
+              <label for="afiliasi-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Email Resmi Institusi</label>
+              <input id="afiliasi-email" type="email" required placeholder="email@institusi.com" class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-forest-700" />
+            </div>
+
+            <div>
+              <label for="afiliasi-jenis" class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis Kemitraan</label>
+              <select id="afiliasi-jenis" required class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-forest-700">
+                <option value="">Pilih jenis kemitraan</option>
+                <option value="Adopsi Taman & Ruang Terbuka Hijau">Adopsi Taman &amp; Ruang Terbuka Hijau</option>
+                <option value="Penanaman Pohon Bersama (CSR)">Penanaman Pohon Bersama (CSR)</option>
+                <option value="Pemeliharaan Jalur Hijau Kota">Pemeliharaan Jalur Hijau Kota</option>
+                <option value="Riset & Edukasi Botani Perkotaan">Riset &amp; Edukasi Botani Perkotaan</option>
+              </select>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-xs font-semibold text-slate-700">Lokasi Usulan Kegiatan</label>
+                <span id="afiliasi-coords-label" class="text-xs font-mono text-forest-800 tabular-nums">-7.97720, 112.63410</span>
+              </div>
+              <div class="rounded-xl overflow-hidden border border-slate-300">
+                <div id="afiliasi-mini-map" class="w-full h-44 bg-slate-100"></div>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-500">*Klik peta untuk menentukan koordinat pasti lokasi usulan.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Unggah Proposal Kegiatan (PDF)</label>
+              <label for="afiliasi-pdf-input" class="block cursor-pointer rounded-xl border-2 border-dashed border-slate-300 hover:border-forest-600 hover:bg-forest-50/40 p-6 text-center transition-colors">
+                <input id="afiliasi-pdf-input" type="file" accept=".pdf,application/pdf" class="hidden" onchange="handleFilePreview(this, 'afiliasi-pdf-preview', 10)" />
+                <div id="afiliasi-pdf-preview" class="flex flex-col items-center">
+                  <svg class="w-7 h-7 text-forest-700 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3-3 3 3"/></svg>
+                  <p class="text-sm font-medium text-slate-700">Seret dan lepas file di sini atau Pilih File</p>
+                  <p class="text-xs text-slate-400 mt-1">Maksimal ukuran file 10MB</p>
+                </div>
+              </label>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-forest-800 hover:bg-forest-900 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors">
+              <span>Kirim Pengajuan Afiliasi</span>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- HALAMAN 5: KONTAK DLH KOTA MALANG -->
+    <section id="page-kontak" class="page-view hidden">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <button type="button" onclick="navigateTo('lapor')" class="w-full text-left rounded-xl bg-forest-50 hover:bg-emerald-100/70 border border-emerald-200 px-5 py-3.5 mb-8 flex items-center gap-3 text-sm text-forest-900 transition-colors">
+          <svg class="w-5 h-5 text-forest-700 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Punya laporan kondisi pohon di lapangan? <strong class="underline font-semibold">Klik di sini untuk Lapor Pohon</strong></span>
+        </button>
+
+        <div class="mb-8">
+          <h1 class="font-display font-bold text-3xl sm:text-4xl text-slate-900 tracking-tight">Hubungi Dinas Lingkungan Hidup Kota Malang</h1>
+          <p class="mt-2 text-sm sm:text-base text-slate-600">Layanan informasi dan komunikasi resmi pengelolaan ruang terbuka hijau Kota Malang.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-stretch">
+          <div class="space-y-4">
+            <div class="rounded-xl border border-slate-200 bg-white p-5 flex items-start gap-4">
+              <div class="w-10 h-10 rounded-lg bg-forest-50 border border-emerald-100 flex items-center justify-center text-forest-800 shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-base text-slate-900">Alamat Kantor</h2>
+                <p class="mt-1 text-sm text-slate-600 leading-relaxed">Jl. Bingkil No. 1, Kelurahan Ciptomulyo, Kecamatan Sukun, Kota Malang, Jawa Timur 65148</p>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-white p-5 flex items-start gap-4">
+              <div class="w-10 h-10 rounded-lg bg-forest-50 border border-emerald-100 flex items-center justify-center text-forest-800 shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-base text-slate-900">Jam Operasional</h2>
+                <p class="mt-1 text-sm text-slate-600">Senin - Kamis: 08.00 - 16.00 WIB (Istirahat 12.00 - 13.00 WIB)</p>
+                <p class="mt-0.5 text-sm text-slate-600">Jum'at: 07.30 - 15.00 WIB (Istirahat 11.00 - 13.00 WIB)</p>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-white p-5 flex items-start gap-4">
+              <div class="w-10 h-10 rounded-lg bg-forest-50 border border-emerald-100 flex items-center justify-center text-forest-800 shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-base text-slate-900">Email Resmi</h2>
+                <a href="mailto:dlh@malangkota.go.id" class="mt-1 inline-block text-sm font-medium text-forest-700 hover:underline">dlh@malangkota.go.id</a>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-white p-5 flex items-start gap-4">
+              <div class="w-10 h-10 rounded-lg bg-forest-50 border border-emerald-100 flex items-center justify-center text-forest-800 shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-base text-slate-900">Call Center</h2>
+                <a href="tel:+62341369377" class="mt-1 inline-block text-sm font-medium text-forest-700 hover:underline tabular-nums">(0341) 369377</a>
+              </div>
+            </div>
+
+            <div class="pt-2">
+              <p class="text-xs font-medium text-slate-500 mb-2.5">Media Sosial Resmi</p>
+              <div class="flex items-center gap-2.5">
+                <button type="button" onclick="openInfoModal('Media Sosial DLH Malang', 'Ikuti pembaruan resmi Dinas Lingkungan Hidup Kota Malang melalui Instagram @dlhkotamalang untuk informasi pemangkasan pohon dan kegiatan penghijauan kota.')" aria-label="Instagram DLH Kota Malang" class="w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-forest-50 hover:text-forest-800 flex items-center justify-center text-slate-600 transition-colors">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+                </button>
+                <button type="button" onclick="openInfoModal('Media Sosial DLH Malang', 'Halaman Facebook resmi Dinas Lingkungan Hidup Kota Malang menyajikan jadwal sosialisasi RTH dan informasi layanan publik.')" aria-label="Facebook DLH Kota Malang" class="w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-forest-50 hover:text-forest-800 flex items-center justify-center text-slate-600 transition-colors">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+                </button>
+                <button type="button" onclick="openInfoModal('Media Sosial DLH Malang', 'Akun X resmi @dlhkotamalang memberikan informasi cepat penanganan pohon tumbang dan rekayasa lalu lintas saat pemeliharaan.')" aria-label="X DLH Kota Malang" class="w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-forest-50 hover:text-forest-800 flex items-center justify-center text-slate-600 transition-colors">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l11.733 16h4.267l-11.733 -16z"/><path d="M4 20l6.768 -6.768m2.46 -2.46l6.772 -6.772"/></svg>
+                </button>
+                <button type="button" onclick="openInfoModal('Media Sosial DLH Malang', 'Kanal YouTube resmi DLH Kota Malang menayangkan dokumentasi edukasi lingkungan dan pelestarian taman kota.')" aria-label="YouTube DLH Kota Malang" class="w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-forest-50 hover:text-forest-800 flex items-center justify-center text-slate-600 transition-colors">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl overflow-hidden border border-slate-200 shadow-sm min-h-[380px] flex flex-col bg-white">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <span class="text-xs font-semibold text-slate-700">Lokasi Kantor DLH Kota Malang (Jl. Bingkil No. 1)</span>
+              <div class="flex items-center gap-1 bg-white rounded-lg border border-slate-200 p-0.5">
+                <button type="button" id="contact-map-sat" onclick="setContactMapMode('satelit')" class="px-2.5 py-1 rounded text-xs font-medium bg-forest-800 text-white">Satelit</button>
+                <button type="button" id="contact-map-vec" onclick="setContactMapMode('vektor')" class="px-2.5 py-1 rounded text-xs font-medium text-slate-600 hover:text-slate-900">Vektor</button>
+              </div>
+            </div>
+            <div id="contact-office-map" class="flex-1 w-full min-h-[340px]"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-slate-50 border-t border-slate-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <div class="font-display font-bold text-base text-forest-900">KIPOP Malang</div>
+        <p class="mt-1 text-xs text-slate-500">KIPOP Malang © 2026 Pemerintah Kota Malang. Hak Cipta Dilindungi Undang-Undang.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-slate-600">
+        <button type="button" onclick="openInfoModal('Kebijakan Privasi', 'Data laporan masyarakat (nama, nomor WhatsApp, koordinat lokasi, dan foto pohon) digunakan secara eksklusif oleh Dinas Lingkungan Hidup Kota Malang untuk verifikasi lapangan dan tindak lanjut pemeliharaan ruang terbuka hijau.')" class="hover:text-forest-800 transition-colors">Kebijakan Privasi</button>
+        <button type="button" onclick="openInfoModal('Syarat & Ketentuan', 'Pengguna portal KIPOP Malang wajib menyampaikan laporan kondisi pohon berdasarkan fakta di lapangan tanpa rekayasa lokasi atau informasi palsu. Data inventarisasi pohon bersifat terbuka untuk edukasi dan penelitian publik.')" class="hover:text-forest-800 transition-colors">Syarat &amp; Ketentuan</button>
+        <button type="button" onclick="openInfoModal('Peta Situs KIPOP Malang', 'Halaman utama portal meliputi: Beranda, Peta Interaktif GIS Kota Malang, Katalog Spesies Pohon, Layanan Pelaporan & Afiliasi RTH, serta Kontak Resmi DLH Kota Malang.')" class="hover:text-forest-800 transition-colors">Peta Situs</button>
+        <button type="button" onclick="navigateTo('kontak')" class="hover:text-forest-800 transition-colors">Kontak Kami</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: STREET VIEW JL. IJEN BOULEVARD -->
+  <div id="streetview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex flex-col">
+    <div class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4 min-w-0">
+        <button type="button" onclick="closeStreetViewModal()" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-700 hover:text-forest-800 whitespace-nowrap shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+          <span>Kembali ke Peta</span>
+        </button>
+        <span class="h-4 w-px bg-slate-300 shrink-0"></span>
+        <p id="sv-address" class="text-xs sm:text-sm font-semibold text-slate-900 truncate">2JHC+2PW, Jl. Besar Ijen, Oro-oro Dowo, Kec. Klojen, Kota Malang, Jawa Timur 65115</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="panStreetView(-12)" title="Geser ke kiri" class="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">← Geser</button>
+        <button type="button" onclick="panStreetView(12)" title="Geser ke kanan" class="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">Geser →</button>
+      </div>
+    </div>
+
+    <div class="relative flex-1 overflow-hidden bg-slate-900 select-none">
+      <div id="sv-pan-container" class="relative w-full h-full pan-transition" style="transform: scale(1.12) translateX(0%);">
+        <img
+          id="sv-image"
+          src="/src/assets/images/streetview_ijen_boulevard_1797180976984.jpg"
+          alt="Street View Jl. Ijen Boulevard Kota Malang"
+          referrerPolicy="no-referrer"
+          onerror="this.src=window.FALLBACK_STREET_SVG"
+          class="w-full h-full object-cover"
+        />
+
+        <button type="button" onclick="showStreetViewPinInfo('Sehat', 'Pohon Mahoni (MLG-TR-1042)', 'Kondisi tajuk rindang seimbang, tidak ada pelapukan batang.')" style="left: 22%; top: 42%;" class="absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-forest-800 hover:bg-forest-700 text-white border-2 border-white shadow-lg flex items-center justify-center transition-transform hover:scale-110" title="Pohon Sehat">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/></svg>
+        </button>
+
+        <button type="button" onclick="showStreetViewPinInfo('Perlu Pengecekan', 'Palem & Peneduh Sisi Timur (MLG-TR-1049)', 'Dahan kering di ketinggian 9 meter perlu pemangkasan preventif.')" style="left: 74%; top: 38%;" class="absolute -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-xl bg-red-600 hover:bg-red-700 text-white border-2 border-white shadow-lg flex items-center justify-center transition-transform hover:scale-110" title="Pohon Perlu Cek">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+      </div>
+
+      <div id="sv-pin-toast" class="hidden absolute top-4 left-1/2 -translate-x-1/2 bg-white/95 backdrop-blur rounded-xl shadow-xl border border-slate-200 px-4 py-3 max-w-sm w-[90%] z-20">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p id="sv-toast-title" class="font-display font-bold text-sm text-slate-900"></p>
+            <p id="sv-toast-desc" class="text-xs text-slate-600 mt-0.5"></p>
+          </div>
+          <button type="button" onclick="document.getElementById('sv-pin-toast').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 text-xs font-bold">✕</button>
+        </div>
+      </div>
+
+      <div class="absolute bottom-5 left-5 bg-white/95 backdrop-blur rounded-xl shadow-lg border border-slate-200 p-4 max-w-xs z-10">
+        <h4 id="sv-zone-title" class="font-display font-bold text-base text-slate-900">Jl. Ijen Boulevard, Klojen</h4>
+        <p class="text-xs text-slate-500 mt-0.5">Zona Konservasi Hijau Tipe A</p>
+        <div class="mt-2.5 flex items-center gap-4 text-xs font-semibold">
+          <span class="inline-flex items-center gap-1.5 text-forest-800">
+            <span class="w-2 h-2 rounded-full bg-forest-600"></span>
+            124 Pohon
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-red-700">
+            <span class="w-2 h-2 rounded-full bg-red-600"></span>
+            3 Perlu Cek
+          </span>
+        </div>
+      </div>
+
+      <div class="hidden sm:flex absolute bottom-5 right-5 flex-col items-end gap-2 z-10">
+        <button type="button" onclick="panStreetView(0, true)" title="Reset arah pandang" class="w-9 h-9 rounded-lg bg-white/95 shadow border border-slate-200 flex items-center justify-center text-slate-700 hover:text-forest-800">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        </button>
+        <div class="w-28 h-28 rounded-xl border-2 border-white shadow-lg bg-emerald-50 overflow-hidden relative flex items-center justify-center">
+          <svg class="w-full h-full" viewBox="0 0 120 120">
+            <rect width="120" height="120" fill="#E6F4EA"/>
+            <path d="M0 60 H120 M60 0 V120" stroke="#FFFFFF" stroke-width="7"/>
+            <rect x="20" y="20" width="32" height="32" rx="4" fill="#CBE8D3"/>
+            <rect x="68" y="68" width="32" height="32" rx="4" fill="#CBE8D3"/>
+            <circle cx="60" cy="60" r="7" fill="#14532D" stroke="#FFFFFF" stroke-width="2.5"/>
+          </svg>
+          <span class="absolute top-1 left-2 text-[10px] font-bold text-forest-900">U</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: KONFIRMASI PENGIRIMAN LAPORAN -->
+  <div id="confirm-report-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 sm:p-8 text-center animate-modal">
+      <div class="w-12 h-12 mx-auto rounded-xl bg-forest-50 border border-emerald-200 flex items-center justify-center text-forest-800 mb-4">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <h3 id="confirm-modal-title" class="font-display font-bold text-xl text-slate-900">Kirim Laporan Sekarang?</h3>
+      <p id="confirm-modal-desc" class="mt-2.5 text-sm text-slate-600 leading-relaxed">
+        Pastikan data dan lokasi yang Anda masukkan sudah benar sebelum dikirim ke Dinas Lingkungan Hidup Kota Malang.
+      </p>
+      <div class="mt-6 space-y-2.5">
+        <button type="button" onclick="confirmSubmitReport()" class="w-full py-3 px-4 rounded-xl bg-forest-800 hover:bg-forest-900 text-white font-semibold text-sm transition-colors">
+          Ya, Kirim Laporan
+        </button>
+        <button type="button" onclick="closeConfirmModal()" class="w-full py-3 px-4 rounded-xl border border-forest-800 bg-white hover:bg-forest-50 text-forest-900 font-semibold text-sm transition-colors">
+          Cek Kembali
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: SUKSES PENGIRIMAN LAPORAN -->
+  <div id="success-report-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 sm:p-8 text-center animate-modal">
+      <div class="w-12 h-12 mx-auto rounded-xl bg-forest-50 border border-emerald-200 flex items-center justify-center text-forest-700 mb-4">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <h3 class="font-display font-bold text-2xl text-forest-900">Laporan Berhasil Dikirim!</h3>
+      <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+        Terima kasih atas partisipasi Anda dalam menjaga kelestarian pohon di Kota Malang.
+      </p>
+
+      <div class="mt-5 rounded-xl bg-forest-50 border border-emerald-200/80 p-4 text-sm space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-600">Nomor Tiket:</span>
+          <span id="success-ticket-id" class="font-mono font-bold text-forest-800">#KP-8829</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-600">Status:</span>
+          <span class="font-semibold text-forest-800">Dalam Antrean Peninjauan</span>
+        </div>
+      </div>
+
+      <p class="mt-4 text-xs text-slate-500 leading-relaxed">
+        Tim DLH akan segera menindaklanjuti laporan Anda. Anda dapat memantau status laporan melalui menu 'Peta Interaktif'.
+      </p>
+
+      <button type="button" onclick="finishAndGoHome()" class="mt-6 w-full py-3.5 px-4 rounded-xl bg-forest-800 hover:bg-forest-900 text-white font-semibold text-sm transition-colors">
+        Kembali ke Beranda
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL 4: INFORMASI UMUM -->
+  <div id="info-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 animate-modal">
+      <div class="flex items-start justify-between gap-4">
+        <h3 id="info-modal-title" class="font-display font-bold text-lg text-slate-900"></h3>
+        <button type="button" onclick="closeInfoModal()" class="p-1 rounded-md text-slate-400 hover:text-slate-700">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p id="info-modal-body" class="mt-3 text-sm text-slate-600 leading-relaxed"></p>
+      <div class="mt-5 flex justify-end">
+        <button type="button" onclick="closeInfoModal()" class="px-4 py-2 rounded-lg bg-forest-800 hover:bg-forest-900 text-white text-xs font-semibold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data & Application Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
